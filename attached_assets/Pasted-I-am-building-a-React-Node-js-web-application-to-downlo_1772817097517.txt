@@ -1,0 +1,85 @@
+I am building a React + Node.js web application to download Instagram Reels. The app is deployed on a VPS (Linux server) and Instagram is blocking direct HTTP requests from the VPS because it's a datacenter IP.
+Current Problem:
+The app works on Replit but fails on VPS because Instagram blocks datacenter IPs when making raw HTTP requests.
+Solution to Implement:
+Replace the current Instagram fetching method with yt-dlp — a Python-based open source CLI tool that handles Instagram's anti-bot protection automatically. Instead of making direct HTTP requests to Instagram, the Node.js backend will call yt-dlp as a child process to extract the video download URL.
+
+How yt-dlp works in this app:
+
+User pastes an Instagram Reel URL in the React frontend
+React sends a POST request to the Node.js backend with the URL
+Node.js backend runs yt-dlp as a terminal command using child_process
+yt-dlp contacts Instagram, bypasses the anti-bot check, and returns the direct video URL
+Backend sends that URL back to the frontend
+Frontend lets the user download the video directly from that URL
+
+
+VPS Setup Requirements (add instructions for this too):
+
+The VPS runs Ubuntu/Debian Linux
+yt-dlp must be installed on the VPS using:
+sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+sudo chmod a+rx /usr/local/bin/yt-dlp
+
+yt-dlp must be kept updated regularly with yt-dlp -U since Instagram changes its API frequently
+
+
+Backend Requirements (Node.js / Express):
+
+Create a POST route /api/download
+Accept { url: "instagram_reel_url" } in the request body
+Validate that the URL is a valid Instagram URL before processing
+Run this yt-dlp command using child_process.exec:
+yt-dlp --get-url --no-playlist "INSTAGRAM_URL"
+
+If yt-dlp returns a valid video URL, send it back as { success: true, videoUrl: "..." }
+Handle errors properly — if yt-dlp fails, return { success: false, error: "Could not fetch reel. Try again." }
+Add a timeout of 30 seconds on the exec call so the server doesn't hang
+Add basic rate limiting (max 10 requests per minute per IP) using the express-rate-limit package to avoid VPS getting flagged
+
+
+Frontend Requirements (React):
+
+A clean, simple UI with:
+
+A text input for the Instagram Reel URL
+A "Download" button
+A loading spinner while waiting for the backend
+On success: show a "Download Video" button that opens the video URL
+On error: show a clear error message
+
+
+Use fetch or axios to call the backend /api/download endpoint
+
+
+Security & VPS Deployment Notes to include in the code:
+
+Sanitize the URL input — never pass raw user input directly to exec. Use a validated/sanitized URL variable
+Use execFile instead of exec if possible for safer subprocess calls
+Add a .env file support with dotenv for the PORT variable
+The app should run with PM2 on the VPS so it stays alive after server restarts:
+pm2 start server.js --name instagram-downloader
+pm2 save
+pm2 startup
+
+Add a note in comments about setting up Nginx as a reverse proxy so the app runs on port 80/443 instead of exposing the Node port directly
+
+
+Also add a README.md with:
+
+How to install yt-dlp on the VPS
+How to install Node dependencies (npm install)
+How to run the app locally
+How to deploy on VPS with PM2
+How to update yt-dlp when Instagram breaks (yt-dlp -U)
+
+
+Please generate the complete code for:
+
+server.js — the Node.js Express backend
+src/App.jsx — the React frontend component
+package.json — with all required dependencies
+.env.example — with PORT variable
+README.md — with full VPS deployment instructions
+
+Make sure the code is production-ready, handles all errors gracefully, and is safe to run on a public VPS server.
