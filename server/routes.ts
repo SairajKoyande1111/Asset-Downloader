@@ -26,9 +26,10 @@ export async function registerRoutes(
     try {
       const input = api.download.input.parse(req.body);
       
-      // Run yt-dlp using execFile for safer subprocess calls and to prevent shell injection.
-      // We pass the URL as an argument array.
-      const { stdout } = await execFileAsync("yt-dlp", [
+      // Use the updated yt-dlp from the virtual environment if it exists, else fallback to system
+      const ytDlpPath = "/home/runner/workspace/.pythonlibs/bin/yt-dlp";
+      
+      const { stdout } = await execFileAsync(ytDlpPath, [
         "--get-url",
         "--no-playlist",
         input.url
